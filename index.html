@@ -655,7 +655,7 @@ body.hasnav #together{padding-bottom:84px}
 .tg-opt{min-height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font-size:16px;font-weight:700}
 .tg-opt[aria-checked="true"]{border-color:var(--gold);color:var(--gold);background:rgba(242,213,138,.14)}
 .tg-opt:disabled{color:#566079;background:transparent}
-.tg-chars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.tg-chars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
 .tg-char{min-height:118px;border-radius:16px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:13px}
 .tg-char[aria-checked="true"]{border-color:var(--gold);background:rgba(242,213,138,.12)}
 .tg-pick{height:230px;width:100%;margin-top:16px;border-radius:16px;border:1.5px dashed var(--line2);background:var(--panel);color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:14px;overflow:hidden;position:relative;padding:0}
@@ -1095,6 +1095,19 @@ html.rm-open,html.rm-open body{overflow:hidden;height:100%;overscroll-behavior:n
 html.rm-open body{min-height:0!important}
 html.rm-open #readmode{height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0;overflow:hidden}
 html.rm-open #readmode .rm-back,html.rm-open #readmode .rm-swap{top:8px}
+
+/* v2.26 독서 모드 큰 버튼: 원 테두리 아이콘과 글자 정렬 */
+#readmode .rm-main{display:flex;align-items:center;justify-content:center;gap:10px;line-height:1}
+#readmode .rm-main svg{width:28px;height:28px;flex:none;display:block}
+#readmode .rm-main span{display:block;line-height:1;transform:translateY(.5px)}
+
+/* v2.26 함께 읽기: 독서 현황 줄마다 이번 주(월~일) 인증 점 7개 */
+.tg-wk{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.tg-wk .dots{display:flex;gap:3px}
+.tg-wk i{display:block;width:7px;height:7px;border-radius:50%;border:1px solid var(--line2);box-sizing:border-box}
+.tg-wk i.on{background:var(--gold);border-color:var(--gold)}
+.tg-wk i.td{box-shadow:0 0 0 1.5px #0F1626,0 0 0 2.5px #8FB3F0}
+.tg-wk .n{font-size:11px;line-height:1;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1415,7 +1428,7 @@ async function loadBoard(bid){
 }
 function dropBoard(bid){delete BOARDS[bid];if(PREVIEW)return;try{localStorage.removeItem('rb4-'+bid);}catch(e){}if(mode==='db'&&DB)DB.doc(dbBase+'/b_'+bid).delete().catch(()=>{});}
 /* ---------- 버전 · 업데이트 알림 ---------- */
-const APP_VERSION='2.25',APP_DATE='2026.12.01';
+const APP_VERSION='2.26',APP_DATE='2026.12.01';
 let upLater=0,upChecked=0;
 function verCmp(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}return 0;}
 async function checkUpdate(manual){
@@ -1785,7 +1798,9 @@ function buildBackdrop(back){
 function paintSkyCss(){const P=curTheme(),sky=$('sky');if(!sky)return;const n=P.neb,c=i=>hex(n[i%n.length][0]);
   sky.style.background='radial-gradient(ellipse 60% 45% at 18% 22%,'+c(0)+'33,transparent 70%),radial-gradient(ellipse 55% 50% at 82% 72%,'+c(1)+'2e,transparent 70%),radial-gradient(ellipse 50% 40% at 55% 45%,'+c(2)+'1f,transparent 70%),'+hex(P.clear);
   sky.style.setProperty('--star2d',P.star2d);}
-function applyTheme(id){if(!THEMES[id])return;S.ux.theme=id;save();paintSkyCss();
+function applyTheme(id){if(!THEMES[id])return;S.ux.theme=id;save();reskinSpace();}
+/* v2.26 지금 보는 우주(S)의 테마로 다시 칠하기 — 모임원 우주 놀러 가기·돌아오기에서도 사용 */
+function reskinSpace(){paintSkyCss();
   if(T){T.renderer.setClearColor(curTheme().clear,1);disposeGroup(T.back);buildBackdrop(T.back);const sn=T.nodes&&T.nodes.find(x=>x.kind==='sun');if(sn&&sn.glow)sn.glow.material.color.setHex(curTheme().sun[0]);}
   if(!$('space').hidden&&view==='2d')draw2D(true);}
 function drawPreview(cv,P){const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.fillStyle=hex(P.clear);g.fillRect(0,0,W,H);g.globalCompositeOperation='lighter';
@@ -1843,17 +1858,24 @@ function init3D(){
     g.beginPath();for(let q=0;q<10;q++){const a=-Math.PI/2+q*Math.PI/5,rr=q%2?17:42;const x=64+Math.cos(a)*rr,y=66+Math.sin(a)*rr;q?g.lineTo(x,y):g.moveTo(x,y);}g.closePath();
     g.shadowColor='rgba(255,240,205,0.9)';g.shadowBlur=10;const fg=g.createRadialGradient(64,64,0,64,64,42);fg.addColorStop(0,'#FFFFFF');fg.addColorStop(1,'#EBDDBA');g.fillStyle=fg;g.lineJoin='round';g.strokeStyle='#FFF6E0';g.lineWidth=3;g.fill();g.stroke();return new THREE.CanvasTexture(c);})();
   T={star:starTex,diamond,spike:spk,halo,renderer,scene,cam,grp,back,glow:softTex([[0,'rgba(255,255,255,1)'],[0.12,'rgba(255,255,255,0.8)'],[0.35,'rgba(255,255,255,0.18)'],[1,'rgba(255,255,255,0)']]),
-     nodes:[],lines:[],dust:null,rx:1.2,ry:0,vx:0,vy:0,target:null,dist:18,tdist:18,base:18,sel:null,drag:false,auto:true,t0:performance.now()};
-  const el=renderer.domElement,ptrs=new Map();let moved=false,pinch0=0,pinchEnd=0,d0=18,lx=0,ly=0;
-  el.addEventListener('pointerdown',e=>{try{el.setPointerCapture(e.pointerId);}catch(_){}ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=false;T.drag=true;lx=e.clientX;ly=e.clientY;if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);d0=T.tdist;T.vx=0;T.vy=0;T.auto=false;pinchEnd=0;}});
+     nodes:[],lines:[],dust:null,rx:1.2,ry:0,vx:0,vy:0,target:null,dist:18,tdist:18,base:18,px:0,py:0,tpx:0,tpy:0,rad:8,sel:null,drag:false,auto:true,t0:performance.now()};
+  const el=renderer.domElement,ptrs=new Map();let moved=false,pinch0=0,pinchEnd=0,d0=18,lx=0,ly=0,mx0=0,my0=0;
+  el.addEventListener('pointerdown',e=>{try{el.setPointerCapture(e.pointerId);}catch(_){}ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=false;T.drag=true;lx=e.clientX;ly=e.clientY;if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);d0=T.tdist;mx0=(a[0]+b[0])/2;my0=(a[1]+b[1])/2;T.vx=0;T.vy=0;T.auto=false;pinchEnd=0;}});
   el.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
-    if(ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch0)T.tdist=Math.max(7,Math.min(T.maxD||45,d0*pinch0/d));moved=true;return;}
+    if(ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(pinch0){zoomAt3D(Math.max(7,Math.min(T.maxD||45,d0*pinch0/d)),mx,my);pan3D(mx-mx0,my-my0);mx0=mx;my0=my;}moved=true;return;}
     const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;if(e.pointerType!=='mouse'&&performance.now()-pinchEnd<350){T.vx=0;T.vy=0;return;}if(Math.abs(dx)+Math.abs(dy)>1.5){moved=true;T.auto=false;T.target=null;}
     T.vy=dx*0.006;T.vx=dy*0.006;T.ry+=T.vy;T.rx+=T.vx;});
   const up=e=>{if(ptrs.size===1&&!moved)pick3D(e);ptrs.delete(e.pointerId);if(ptrs.size<2&&pinch0){pinch0=0;pinchEnd=performance.now();T.vx=0;T.vy=0;const r=[...ptrs.values()][0];if(r){lx=r[0];ly=r[1];}}if(!ptrs.size)T.drag=false;};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(!ptrs.size)T.drag=false;});
-  el.addEventListener('wheel',e=>{e.preventDefault();T.tdist=Math.max(7,Math.min(T.maxD||45,T.tdist*(1+e.deltaY*0.0012)));},{passive:false});
+  el.addEventListener('wheel',e=>{e.preventDefault();zoomAt3D(Math.max(7,Math.min(T.maxD||45,T.tdist*(1+e.deltaY*0.0012))),e.clientX,e.clientY);},{passive:false});
 }
+/* v2.26 3D: 손가락(커서) 지점을 향해 확대, 두 손가락으로 화면 옮기기. 태양은 처음엔 가운데, 옮기면 같이 움직임 */
+function clampPan3D(){const R=Math.max(4,(T.rad||8)*1.15);const L=Math.hypot(T.tpx,T.tpy);if(L>R){T.tpx*=R/L;T.tpy*=R/L;}}
+function zoomAt3D(nd,cx,cy){if(!T)return;const el=T.renderer.domElement,r=el.getBoundingClientRect();if(!r.width||!r.height){T.tdist=nd;return;}
+  const nx=((cx-r.left)/r.width)*2-1,ny=-(((cy-r.top)/r.height)*2-1),k=Math.tan(T.cam.fov*Math.PI/360);
+  T.tpx+=nx*k*T.cam.aspect*(T.tdist-nd);T.tpy+=ny*k*(T.tdist-nd);T.tdist=nd;clampPan3D();}
+function pan3D(dxp,dyp){if(!T)return;const h=T.renderer.domElement.clientHeight||1,u=2*T.tdist*Math.tan(T.cam.fov*Math.PI/360)/h;T.tpx-=dxp*u;T.tpy+=dyp*u;clampPan3D();}
+function resetPan3D(){if(T){T.tpx=0;T.tpy=0;}}
 function disposeGroup(g){while(g.children.length){const c=g.children.pop();if(c.geometry)c.geometry.dispose();if(c.material&&c.material!==T.coreMatB&&c.material!==T.coreMatW)c.material.dispose();}}
 function build3D(){
   if(!T)return;
@@ -1861,7 +1883,7 @@ function build3D(){
   const G=graph(),P=layout(G,3,POS3).map(p=>[p[0]*1.1,p[1]*1.1,p[2]*1.1]),grp=T.grp;
   T.sig=[];T.sigPts=null;disposeGroup(grp);const lab=$('labels3d');lab.innerHTML='';T.nodes=[];T.lines=[];T.sel=null;$('hint').style.visibility='visible';
   const idx={};G.nodes.forEach((n,i)=>idx[n.id]=i);
-  let rad=2;P.forEach(p=>rad=Math.max(rad,Math.hypot(p[0],p[1],p[2])));const asp=(T.renderer.domElement.clientWidth||1)/(T.renderer.domElement.clientHeight||1);T.base=Math.max(9,rad*2.35)*(asp<1?Math.pow(1/asp,0.9):1);T.maxD=T.base*2.6;T.tdist=T.base;if(!T.dist||T.dist<7)T.dist=T.base;
+  let rad=2;P.forEach(p=>rad=Math.max(rad,Math.hypot(p[0],p[1],p[2])));const asp=(T.renderer.domElement.clientWidth||1)/(T.renderer.domElement.clientHeight||1);T.base=Math.max(9,rad*2.35)*(asp<1?Math.pow(1/asp,0.9):1);T.maxD=T.base*2.6;T.rad=rad;T.tdist=T.base;if(!T.dist||T.dist<7)T.dist=T.base;
   G.edges.forEach(e=>{if(e.kind==='pb')return;
     const a=new THREE.Vector3(...P[idx[e.a]]),b=new THREE.Vector3(...P[idx[e.b]]);const mid=a.clone().add(b).multiplyScalar(0.5);const bulge=mid.clone().normalize().multiplyScalar(0.3+a.distanceTo(b)*0.06);
     const curve=new THREE.QuadraticBezierCurve3(a,mid.add(bulge),b);const g=new THREE.BufferGeometry().setFromPoints(curve.getPoints(28));
@@ -1905,6 +1927,7 @@ function pick3D(e){
 }
 function select3D(n){
   if(n&&T.sel===n.id){openNode(n.id);return;}
+  resetPan3D();
   T.sel=n?n.id:null;T.hl=null;
   const msg=n?(n.kind==='sun'?'':n.kind==='planet'?'한 번 더 누르면 행성 정보가 열려요':n.kind==='book'?'한 번 더 누르면 노트가 열려요':'한 번 더 누르면 열려요'):'';
   T.nodes.forEach(x=>{const on=x.id===T.sel;x.label.classList.toggle('sel',on);x.label.innerHTML=esc(x.name)+(on&&msg?'<small>'+msg+'</small>':'');delete x.label._w;});
@@ -1929,7 +1952,7 @@ function loop(){
   T.rx=Math.max(-1.35,Math.min(1.35,T.rx));T.dist+=(T.tdist-T.dist)*0.08;
   T.grp.rotation.set(T.rx,T.ry,0);T.back.rotation.set(T.rx*0.3,T.ry*0.3,0);
   {const pt=T._pt||(T._pt=new THREE.Vector3());pt.set(0,0,0);const fn=T.sel&&T.nodes.find(x=>x.id===T.sel);if(fn&&fn.kind!=='sun'){T.grp.updateMatrix();pt.copy(fn.base).applyEuler(T.grp.rotation).multiplyScalar(-1);}T.grp.position.lerp(pt,0.08);}
-  T.cam.position.set(0,0,T.dist);T.cam.lookAt(0,0,0);
+  T.px+=(T.tpx-T.px)*0.12;T.py+=(T.tpy-T.py)*0.12;T.cam.position.set(T.px,T.py,T.dist);T.cam.lookAt(T.px,T.py,0);
   T.scene.traverse(o=>{if(o.material&&o.material.uniforms&&o.material.uniforms.time)o.material.uniforms.time.value=reduce?0:t;});
   const sel=T.sel,nb=T.hl||new Set();
   if(T.sigPts){const pa=T.sigPts.geometry.attributes.position,tmp=new THREE.Vector3();T.sig.forEach((g,i)=>{g.curve.getPoint(reduce?g.off%1:(t*g.sp+g.off)%1,tmp);pa.setXYZ(i,tmp.x,tmp.y,tmp.z);});pa.needsUpdate=true;T.sigPts.visible=!sel;}
@@ -1953,7 +1976,7 @@ function setView(v){view=v;$('v2').setAttribute('aria-pressed',v==='2d');$('v3')
 $('v2').onclick=()=>setView('2d');$('v3').onclick=()=>setView('3d');
 document.addEventListener('click',e=>{const l=e.target.closest('.lg');document.querySelectorAll('.lg.open').forEach(x=>{if(x!==l)x.classList.remove('open');});if(l)l.classList.toggle('open');});
 function zoom3D(f){if(!T)return;T.tdist=Math.max(7,Math.min(T.maxD||45,T.tdist*f));}
-function fit3D(){if(!T)return;T.tdist=T.base;const sn=T.nodes.find(x=>x.kind==='sun');if(sn&&T.sel!==sn.id)select3D(sn);T.tdist=T.base;}
+function fit3D(){if(!T)return;resetPan3D();T.tdist=T.base;const sn=T.nodes.find(x=>x.kind==='sun');if(sn&&T.sel!==sn.id)select3D(sn);T.tdist=T.base;}
 $('z2in').onclick=()=>view==='3d'?zoom3D(0.78):zoom2D(1.25);$('z2out').onclick=()=>view==='3d'?zoom3D(1.28):zoom2D(0.8);$('z2fit').onclick=()=>view==='3d'?fit3D():fit2D();
 function renderSky(){
   const empty=!S.books.length&&!S.planets.length;
@@ -1968,7 +1991,7 @@ function renderSky(){
   }
   if(em)em.remove();
   $('zctl').hidden=false;
-  if(!S.books.length)setTimeout(()=>toast('행성이 만들어졌어요. 행성을 눌러 <b>책을 꽂아보세요.</b>',4000),300);
+  if(!S.books.length&&!FRIEND)setTimeout(()=>{if(!FRIEND)toast('행성이 만들어졌어요. 행성을 눌러 <b>책을 꽂아보세요.</b>',4000);},300);
   if(view==='2d'){draw2D();$('hint').textContent='끌어서 둘러보고, 휠이나 + − 버튼으로 확대해요. 별을 누르면 이어진 생각이, 책을 누르면 노트가 열려요';}
   else{
     if(!window.THREE){$('hint').textContent='3D 보기를 불러오지 못했어요. 평면으로 볼 수 있어요';return;}
@@ -3399,7 +3422,7 @@ const RS=(()=>{
     $('rmEnd').disabled=s==='idle';const nb=$('rmNight');nb.disabled=s!=='running';const on=!!(A&&A.night)&&s==='running';nb.classList.toggle('on',on);nb.setAttribute('aria-pressed',on);nb.innerHTML=RMI.moon+'<span>'+(on?'화면 꺼도 기록 중':'화면 끄고 읽기')+'</span>';
     if(s==='running'&&on)$('rmMsg').textContent='화면을 꺼도 계속 기록해요.';tickRM();sceneSync();}
   function tickRM(){if($('readmode').hidden)return;$('rmTime').textContent=fmtHMS(secOf(VB,dkey(now())));}
-  const RMI={play:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5.8v12.4L18.5 12z"/></svg>',pause:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>',moon:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></svg>'};
+  const RMI={play:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10.2"/><path d="M10.3 8.3v7.4l6-3.7z" stroke-width="1.7"/></svg>',pause:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10.2"/><path d="M9.9 8.4v7.2M14.1 8.4v7.2" stroke-width="1.9"/></svg>',moon:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></svg>'};
   function show(id){RCsid=null;RCX=false;VB=A?A.bookId:id;paintRM();clearInterval(tickT);tickT=setInterval(tickRM,500);ensure();setTimeout(()=>{if(!$('readmode').hidden&&!document.querySelector('.sbm-dim')&&window.SBcoach)window.SBcoach('rm');},800);requestAnimationFrame(()=>{scene3D();if(G&&G.rs)G.rs();sceneSync();loop();});}
   function leave(){clearInterval(tickT);tickT=null;if(G&&G.raf){cancelAnimationFrame(G.raf);G.raf=null;}}
   /* ---- 3D: 기존 행성 셰이더(planetMat)와 softTex 재사용 ---- */
@@ -3906,7 +3929,7 @@ async function restoreExt(x){try{if(x.rs)await RS.importData(x.rs);if(x.ws)await
 {const _df=drawFocus;drawFocus=function(w){_df.apply(this,arguments);$('focusKp').hidden=$('focusNotes').hidden;};}
 $('focusKp').onclick=()=>{if(F&&F.w)WS.kwStar(F.w);};
 const MILE={s:[10,30,50,100],b:[5,10,30,50],p:[3,5,7]},MNAME={s:['별','개가'],b:['책','권이'],p:['행성','개가']};
-function mileCheck(){try{if(!S||S.sample||!S.ux)return;const cnt={s:allWords().length,b:S.books.length,p:skyPlanets().length},c=S.ux.cel=S.ux.cel||{},first=!Array.isArray(c.m),got=new Set(c.m||[]),top={};
+function mileCheck(){try{if(!S||S.sample||!S.ux||FRIEND)return;const cnt={s:allWords().length,b:S.books.length,p:skyPlanets().length},c=S.ux.cel=S.ux.cel||{},first=!Array.isArray(c.m),got=new Set(c.m||[]),top={};
     for(const k in MILE)MILE[k].forEach(v=>{if(cnt[k]>=v&&!got.has(k+v)){got.add(k+v);if(!first)top[k]=v;}});
     if(!first&&!Object.keys(top).length)return;c.m=[...got];save();const neu=Object.entries(top);if(!neu.length)return;
     const show=()=>{if(!$('birth').hidden){setTimeout(show,2500);return;}neu.forEach(([k,v],i)=>setTimeout(()=>toast('나의 우주에 '+MNAME[k][0]+'이 '+v+MNAME[k][1]+' 되었어요.',3400),i*3800));};setTimeout(show,900);}catch(e){}}
@@ -3983,9 +4006,9 @@ $('sampleTour').onclick=()=>{closePanel();startPreview();go('home',null,true);sc
    다른 사람 우주는 '공개용 사본'(숨긴 책·비공개 키워드 제외)만 읽기 전용으로 보여줘요. */
 let FRIEND=null,SAVE_LATER=false;
 const TG=(()=>{
-  const AV={"rabbit": "<ellipse cx=\"14\" cy=\"9\" rx=\"4.2\" ry=\"9\" fill=\"#FFFDF7\" transform=\"rotate(-10 14 9)\"/><ellipse cx=\"26\" cy=\"9\" rx=\"4.2\" ry=\"9\" fill=\"#FFFDF7\" transform=\"rotate(10 26 9)\"/><ellipse cx=\"14\" cy=\"10\" rx=\"2\" ry=\"6\" fill=\"#FFC2D1\" transform=\"rotate(-10 14 10)\"/><ellipse cx=\"26\" cy=\"10\" rx=\"2\" ry=\"6\" fill=\"#FFC2D1\" transform=\"rotate(10 26 10)\"/><ellipse cx=\"20\" cy=\"26\" rx=\"13\" ry=\"12\" fill=\"#FFFDF7\"/><ellipse cx=\"14\" cy=\"25\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><ellipse cx=\"26\" cy=\"25\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><circle cx=\"14.8\" cy=\"24\" r=\".9\" fill=\"#FFFFFF\"/><circle cx=\"26.8\" cy=\"24\" r=\".9\" fill=\"#FFFFFF\"/><ellipse cx=\"10\" cy=\"29\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"30\" cy=\"29\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><path d=\"M19 27.6h2l-1 1z\" fill=\"#FF8FA8\"/><path d=\"M18.2 29.4q1.8 1.6 3.6 0\" stroke=\"#2A2230\" stroke-width=\"1.1\" fill=\"none\" stroke-linecap=\"round\"/>", "cat": "<path d=\"M8 11l2 11 8-6zM32 11l-2 11-8-6z\" fill=\"#FFD9A0\"/><path d=\"M10 14l1.4 6 4-3zM30 14l-1.4 6-4-3z\" fill=\"#FFB3C1\"/><ellipse cx=\"20\" cy=\"25\" rx=\"14\" ry=\"12.5\" fill=\"#FFD9A0\"/><path d=\"M16 14.5q4-2 8 0\" stroke=\"#F2B06B\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"14\" cy=\"24.5\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><ellipse cx=\"26\" cy=\"24.5\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><circle cx=\"14.8\" cy=\"23.5\" r=\".9\" fill=\"#FFFFFF\"/><circle cx=\"26.8\" cy=\"23.5\" r=\".9\" fill=\"#FFFFFF\"/><ellipse cx=\"10\" cy=\"28.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"30\" cy=\"28.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><path d=\"M17.6 28q1.2 1.4 2.4 0 1.2 1.4 2.4 0\" stroke=\"#2A2230\" stroke-width=\"1\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M5 26h5M5.5 29l4.5-1M35 26h-5M34.5 29l-4.5-1\" stroke=\"#C9965A\" stroke-width=\".8\" stroke-linecap=\"round\"/>", "bear": "<circle cx=\"9.5\" cy=\"13\" r=\"5\" fill=\"#C98B5E\"/><circle cx=\"30.5\" cy=\"13\" r=\"5\" fill=\"#C98B5E\"/><circle cx=\"9.5\" cy=\"13\" r=\"2.4\" fill=\"#F2C9A0\"/><circle cx=\"30.5\" cy=\"13\" r=\"2.4\" fill=\"#F2C9A0\"/><ellipse cx=\"20\" cy=\"24.5\" rx=\"14\" ry=\"13\" fill=\"#C98B5E\"/><ellipse cx=\"20\" cy=\"29\" rx=\"5.6\" ry=\"4\" fill=\"#F2DDC4\"/><ellipse cx=\"14\" cy=\"23\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><ellipse cx=\"26\" cy=\"23\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><circle cx=\"14.8\" cy=\"22\" r=\".9\" fill=\"#FFFFFF\"/><circle cx=\"26.8\" cy=\"22\" r=\".9\" fill=\"#FFFFFF\"/><ellipse cx=\"9.5\" cy=\"28\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"30.5\" cy=\"28\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"20\" cy=\"27.4\" rx=\"1.8\" ry=\"1.2\" fill=\"#2A2230\"/><path d=\"M18.6 29.8q1.4 1.2 2.8 0\" stroke=\"#2A2230\" stroke-width=\"1\" fill=\"none\" stroke-linecap=\"round\"/>", "fox": "<path d=\"M6 7l11 7-8 7zM34 7l-11 7 8 7z\" fill=\"#FF9A4D\"/><path d=\"M8.5 10.5l5.5 4-4 3.4zM31.5 10.5l-5.5 4 4 3.4z\" fill=\"#FFE3CC\"/><ellipse cx=\"20\" cy=\"24.5\" rx=\"14\" ry=\"12.5\" fill=\"#FF9A4D\"/><path d=\"M6.5 25c4 0 9 2.5 13.5 11 4.5-8.5 9.5-11 13.5-11-3 7-7.5 12-13.5 12S9.5 32 6.5 25z\" fill=\"#FFF6EC\"/><ellipse cx=\"14\" cy=\"23.5\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><ellipse cx=\"26\" cy=\"23.5\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><circle cx=\"14.8\" cy=\"22.5\" r=\".9\" fill=\"#FFFFFF\"/><circle cx=\"26.8\" cy=\"22.5\" r=\".9\" fill=\"#FFFFFF\"/><ellipse cx=\"10\" cy=\"28\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"30\" cy=\"28\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"20\" cy=\"29\" rx=\"1.6\" ry=\"1.1\" fill=\"#2A2230\"/>", "owl": "<path d=\"M9 9l5 6M31 9l-5 6\" stroke=\"#A58BD6\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"20\" cy=\"24\" rx=\"14\" ry=\"13\" fill=\"#A58BD6\"/><ellipse cx=\"20\" cy=\"30\" rx=\"8\" ry=\"6\" fill=\"#E6DAFA\"/><circle cx=\"14.5\" cy=\"21.5\" r=\"5.2\" fill=\"#FFFDF7\"/><circle cx=\"25.5\" cy=\"21.5\" r=\"5.2\" fill=\"#FFFDF7\"/><circle cx=\"14.8\" cy=\"21.8\" r=\"2.6\" fill=\"#2A2230\"/><circle cx=\"25.2\" cy=\"21.8\" r=\"2.6\" fill=\"#2A2230\"/><circle cx=\"15.6\" cy=\"20.8\" r=\"1\" fill=\"#FFFFFF\"/><circle cx=\"26\" cy=\"20.8\" r=\"1\" fill=\"#FFFFFF\"/><path d=\"M18.6 25.4h2.8L20 27.8z\" fill=\"#FFB35C\"/><ellipse cx=\"9\" cy=\"26.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"31\" cy=\"26.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/>", "alien": "<path d=\"M14 13l-3-7M26 13l3-7\" stroke=\"#7EE0A6\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><circle cx=\"11\" cy=\"5.5\" r=\"2.4\" fill=\"#FFE27A\"/><circle cx=\"29\" cy=\"5.5\" r=\"2.4\" fill=\"#FFE27A\"/><ellipse cx=\"20\" cy=\"24\" rx=\"14\" ry=\"13.5\" fill=\"#7EE0A6\"/><ellipse cx=\"14.5\" cy=\"23\" rx=\"3.6\" ry=\"4.6\" fill=\"#22303F\"/><ellipse cx=\"25.5\" cy=\"23\" rx=\"3.6\" ry=\"4.6\" fill=\"#22303F\"/><circle cx=\"15.6\" cy=\"21.4\" r=\"1.3\" fill=\"#FFFFFF\"/><circle cx=\"26.6\" cy=\"21.4\" r=\"1.3\" fill=\"#FFFFFF\"/><circle cx=\"13.8\" cy=\"24.8\" r=\".6\" fill=\"#FFFFFF\"/><circle cx=\"24.8\" cy=\"24.8\" r=\".6\" fill=\"#FFFFFF\"/><ellipse cx=\"9.5\" cy=\"29.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"30.5\" cy=\"29.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><path d=\"M18 30q2 1.8 4 0\" stroke=\"#22303F\" stroke-width=\"1.1\" fill=\"none\" stroke-linecap=\"round\"/>"};
-  const AVBG={rabbit:'#BFD3FF',cat:'#FFF1C9',bear:'#CDEFD6',fox:'#D8E6FF',owl:'#FFE2CC',alien:'#E9D9FF'};
-  const CHARS=[['rabbit','달토끼'],['cat','고양이'],['bear','곰'],['fox','여우'],['owl','부엉이'],['alien','외계인']];
+  const AV={"rabbit": "<ellipse cx=\"14\" cy=\"9\" rx=\"4.2\" ry=\"9\" fill=\"#FFFDF7\" transform=\"rotate(-10 14 9)\"/><ellipse cx=\"26\" cy=\"9\" rx=\"4.2\" ry=\"9\" fill=\"#FFFDF7\" transform=\"rotate(10 26 9)\"/><ellipse cx=\"14\" cy=\"10\" rx=\"2\" ry=\"6\" fill=\"#FFC2D1\" transform=\"rotate(-10 14 10)\"/><ellipse cx=\"26\" cy=\"10\" rx=\"2\" ry=\"6\" fill=\"#FFC2D1\" transform=\"rotate(10 26 10)\"/><ellipse cx=\"20\" cy=\"26\" rx=\"13\" ry=\"12\" fill=\"#FFFDF7\"/><ellipse cx=\"14\" cy=\"25\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><ellipse cx=\"26\" cy=\"25\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><circle cx=\"14.8\" cy=\"24\" r=\".9\" fill=\"#FFFFFF\"/><circle cx=\"26.8\" cy=\"24\" r=\".9\" fill=\"#FFFFFF\"/><ellipse cx=\"10\" cy=\"29\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"30\" cy=\"29\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><path d=\"M19 27.6h2l-1 1z\" fill=\"#FF8FA8\"/><path d=\"M18.2 29.4q1.8 1.6 3.6 0\" stroke=\"#2A2230\" stroke-width=\"1.1\" fill=\"none\" stroke-linecap=\"round\"/>", "cat": "<path d=\"M8 11l2 11 8-6zM32 11l-2 11-8-6z\" fill=\"#FFD9A0\"/><path d=\"M10 14l1.4 6 4-3zM30 14l-1.4 6-4-3z\" fill=\"#FFB3C1\"/><ellipse cx=\"20\" cy=\"25\" rx=\"14\" ry=\"12.5\" fill=\"#FFD9A0\"/><path d=\"M16 14.5q4-2 8 0\" stroke=\"#F2B06B\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"14\" cy=\"24.5\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><ellipse cx=\"26\" cy=\"24.5\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><circle cx=\"14.8\" cy=\"23.5\" r=\".9\" fill=\"#FFFFFF\"/><circle cx=\"26.8\" cy=\"23.5\" r=\".9\" fill=\"#FFFFFF\"/><ellipse cx=\"10\" cy=\"28.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"30\" cy=\"28.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><path d=\"M17.6 28q1.2 1.4 2.4 0 1.2 1.4 2.4 0\" stroke=\"#2A2230\" stroke-width=\"1\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M5 26h5M5.5 29l4.5-1M35 26h-5M34.5 29l-4.5-1\" stroke=\"#C9965A\" stroke-width=\".8\" stroke-linecap=\"round\"/>", "bear": "<circle cx=\"9.5\" cy=\"13\" r=\"5\" fill=\"#C98B5E\"/><circle cx=\"30.5\" cy=\"13\" r=\"5\" fill=\"#C98B5E\"/><circle cx=\"9.5\" cy=\"13\" r=\"2.4\" fill=\"#F2C9A0\"/><circle cx=\"30.5\" cy=\"13\" r=\"2.4\" fill=\"#F2C9A0\"/><ellipse cx=\"20\" cy=\"24.5\" rx=\"14\" ry=\"13\" fill=\"#C98B5E\"/><ellipse cx=\"20\" cy=\"29\" rx=\"5.6\" ry=\"4\" fill=\"#F2DDC4\"/><ellipse cx=\"14\" cy=\"23\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><ellipse cx=\"26\" cy=\"23\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><circle cx=\"14.8\" cy=\"22\" r=\".9\" fill=\"#FFFFFF\"/><circle cx=\"26.8\" cy=\"22\" r=\".9\" fill=\"#FFFFFF\"/><ellipse cx=\"9.5\" cy=\"28\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"30.5\" cy=\"28\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"20\" cy=\"27.4\" rx=\"1.8\" ry=\"1.2\" fill=\"#2A2230\"/><path d=\"M18.6 29.8q1.4 1.2 2.8 0\" stroke=\"#2A2230\" stroke-width=\"1\" fill=\"none\" stroke-linecap=\"round\"/>", "fox": "<path d=\"M6 7l11 7-8 7zM34 7l-11 7 8 7z\" fill=\"#FF9A4D\"/><path d=\"M8.5 10.5l5.5 4-4 3.4zM31.5 10.5l-5.5 4 4 3.4z\" fill=\"#FFE3CC\"/><ellipse cx=\"20\" cy=\"24.5\" rx=\"14\" ry=\"12.5\" fill=\"#FF9A4D\"/><path d=\"M6.5 25c4 0 9 2.5 13.5 11 4.5-8.5 9.5-11 13.5-11-3 7-7.5 12-13.5 12S9.5 32 6.5 25z\" fill=\"#FFF6EC\"/><ellipse cx=\"14\" cy=\"23.5\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><ellipse cx=\"26\" cy=\"23.5\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><circle cx=\"14.8\" cy=\"22.5\" r=\".9\" fill=\"#FFFFFF\"/><circle cx=\"26.8\" cy=\"22.5\" r=\".9\" fill=\"#FFFFFF\"/><ellipse cx=\"10\" cy=\"28\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"30\" cy=\"28\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"20\" cy=\"29\" rx=\"1.6\" ry=\"1.1\" fill=\"#2A2230\"/>", "owl": "<path d=\"M9 9l5 6M31 9l-5 6\" stroke=\"#A58BD6\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"20\" cy=\"24\" rx=\"14\" ry=\"13\" fill=\"#A58BD6\"/><ellipse cx=\"20\" cy=\"30\" rx=\"8\" ry=\"6\" fill=\"#E6DAFA\"/><circle cx=\"14.5\" cy=\"21.5\" r=\"5.2\" fill=\"#FFFDF7\"/><circle cx=\"25.5\" cy=\"21.5\" r=\"5.2\" fill=\"#FFFDF7\"/><circle cx=\"14.8\" cy=\"21.8\" r=\"2.6\" fill=\"#2A2230\"/><circle cx=\"25.2\" cy=\"21.8\" r=\"2.6\" fill=\"#2A2230\"/><circle cx=\"15.6\" cy=\"20.8\" r=\"1\" fill=\"#FFFFFF\"/><circle cx=\"26\" cy=\"20.8\" r=\"1\" fill=\"#FFFFFF\"/><path d=\"M18.6 25.4h2.8L20 27.8z\" fill=\"#FFB35C\"/><ellipse cx=\"9\" cy=\"26.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"31\" cy=\"26.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/>", "mouse": "<circle cx=\"9\" cy=\"12\" r=\"6.6\" fill=\"#C7CCDA\"/><circle cx=\"31\" cy=\"12\" r=\"6.6\" fill=\"#C7CCDA\"/><circle cx=\"9\" cy=\"12\" r=\"4\" fill=\"#FFC2D1\"/><circle cx=\"31\" cy=\"12\" r=\"4\" fill=\"#FFC2D1\"/><ellipse cx=\"20\" cy=\"25\" rx=\"13.5\" ry=\"12.5\" fill=\"#C7CCDA\"/><ellipse cx=\"14\" cy=\"24\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><ellipse cx=\"26\" cy=\"24\" rx=\"2.3\" ry=\"2.7\" fill=\"#2A2230\"/><circle cx=\"14.8\" cy=\"23\" r=\".9\" fill=\"#FFFFFF\"/><circle cx=\"26.8\" cy=\"23\" r=\".9\" fill=\"#FFFFFF\"/><ellipse cx=\"9.8\" cy=\"28.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"30.2\" cy=\"28.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"20\" cy=\"27.6\" rx=\"1.7\" ry=\"1.3\" fill=\"#FF8FA8\"/><path d=\"M18.4 29.8q1.6 1.4 3.2 0\" stroke=\"#2A2230\" stroke-width=\"1\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M15 28.2l-5.5-1M15 29.6l-5.2.8M25 28.2l5.5-1M25 29.6l5.2.8\" stroke=\"#8C93A8\" stroke-width=\".8\" stroke-linecap=\"round\"/>", "alien": "<path d=\"M14 13l-3-7M26 13l3-7\" stroke=\"#7EE0A6\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><circle cx=\"11\" cy=\"5.5\" r=\"2.4\" fill=\"#FFE27A\"/><circle cx=\"29\" cy=\"5.5\" r=\"2.4\" fill=\"#FFE27A\"/><ellipse cx=\"20\" cy=\"24\" rx=\"14\" ry=\"13.5\" fill=\"#7EE0A6\"/><ellipse cx=\"14.5\" cy=\"23\" rx=\"3.6\" ry=\"4.6\" fill=\"#22303F\"/><ellipse cx=\"25.5\" cy=\"23\" rx=\"3.6\" ry=\"4.6\" fill=\"#22303F\"/><circle cx=\"15.6\" cy=\"21.4\" r=\"1.3\" fill=\"#FFFFFF\"/><circle cx=\"26.6\" cy=\"21.4\" r=\"1.3\" fill=\"#FFFFFF\"/><circle cx=\"13.8\" cy=\"24.8\" r=\".6\" fill=\"#FFFFFF\"/><circle cx=\"24.8\" cy=\"24.8\" r=\".6\" fill=\"#FFFFFF\"/><ellipse cx=\"9.5\" cy=\"29.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><ellipse cx=\"30.5\" cy=\"29.5\" rx=\"2.6\" ry=\"1.5\" fill=\"#FF8FA8\" opacity=\".6\"/><path d=\"M18 30q2 1.8 4 0\" stroke=\"#22303F\" stroke-width=\"1.1\" fill=\"none\" stroke-linecap=\"round\"/>"};
+  const AVBG={rabbit:'#BFD3FF',cat:'#FFF1C9',bear:'#CDEFD6',fox:'#D8E6FF',owl:'#FFE2CC',alien:'#E9D9FF',mouse:'#FFE0EA'};
+  const CHARS=[['rabbit','달토끼'],['cat','고양이'],['bear','곰'],['fox','여우'],['owl','부엉이'],['alien','외계인'],['mouse','쥐']];
   const RX=[['clap','응원해요','M8 13V6.5a1.5 1.5 0 0 1 3 0V11m0-1.5V5a1.5 1.5 0 0 1 3 0v6m0-4.5a1.5 1.5 0 0 1 3 0V13a7 7 0 0 1-7 7h-.5A5.5 5.5 0 0 1 5 16l-1.6-3a1.5 1.5 0 0 1 2.5-1.6L8 13'],
     ['heart','공감해요','M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'],
     ['fire','꾸준해요','M12 21c-3.9 0-6.5-2.6-6.5-6 0-3.5 3-5.3 3.5-9 2.2 1.5 3.4 3.4 3.3 5.4 1-.6 1.7-1.7 1.9-3 2.4 1.9 4.3 4.3 4.3 6.6 0 3.4-2.6 6-6.5 6z'],
@@ -4029,7 +4052,7 @@ const TG=(()=>{
   function doneMonth(){const y=ymNow();return visibleBooks().filter(b=>b.status==='done'&&String(b.doneAt||'').slice(0,7)===y).length;}
   function snapshot(){const pub=ME.kwPub;let bk=visibleBooks().slice(0,150).map(b=>({id:String(b.id).slice(0,40),title:clean(b.title,60),planet:String(b.planet||''),kws:pub?(b.kws||[]).slice(0,30).map(w=>clean(w,20)):[],rel:pub?(b.rel||[]).slice(0,60).map(r=>({a:clean(r.a,20),b:clean(r.b,20),w:+r.w||1})):[]}));
     const used=new Set(bk.map(b=>b.planet));let pl=S.planets.map(p=>({id:String(p.id),name:clean(p.name,20),color:/^#[0-9A-Fa-f]{6}$/.test(p.color)?p.color:'#8FB3F0'}));
-    let sp={pl,bk};while(JSON.stringify(sp).length>300000&&sp.bk.length>10)sp.bk=sp.bk.slice(0,Math.floor(sp.bk.length*.7));void used;return sp;}
+    const myTh=((FRIEND?FRIEND.S:S).ux||{}).theme;let sp={pl,bk};if(THEMES[myTh])sp.th=myTh;while(JSON.stringify(sp).length>300000&&sp.bk.length>10)sp.bk=sp.bk.slice(0,Math.floor(sp.bk.length*.7));void used;return sp;}
   function myPub(){return {name:clean(who(),12),char:ME.char,photo:ME.char==='photo'?ME.photo:'',status:ME.status,reading:readingTitle(),done:doneMonth(),ym:ymNow(),sp:snapshot(),at:Date.now()};}
   async function pushMine(gid){const pub=myPub(),old=G[gid]&&G[gid].people[me()];
     const cmp=o=>o?JSON.stringify([o.name,o.char,o.photo,o.status,o.reading,o.done,o.ym,o.sp]):'';
@@ -4088,6 +4111,21 @@ const TG=(()=>{
     '<div class="tg-card tg-feat" style="margin-top:0"><div>'+SV('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',18,' style="color:var(--gold)"')+'매일 사진 한 장으로 채우는 독서 네컷</div><div>'+SV('M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0zM2.3 14.6c1 2.6 9.2 2 16.1-1.2s9.2-7.3 3.3-8.1',18,' style="color:var(--gold)"')+'서로의 우주에 놀러 가기</div><div>'+SV('M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3',18,' style="color:var(--gold)"')+'독서노트와 생각 기록은 나만 봐요</div></div>'+
     '<div style="display:flex;flex-direction:column;gap:10px"><button type="button" class="btn block" data-a="to" data-v="join">초대 코드로 참여하기</button><button type="button" class="btn quiet block" data-a="to" data-v="create">새 모임 만들기</button></div></div>';}
 
+
+  /* v2.26 이번 주 인증 점: 지난 날짜는 바뀌지 않으므로 한 번 읽고 기기에 보관(칸용 목록 cuts만 읽음, 사진은 안 읽음) */
+  const WKP={};
+  const dk=d=>d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate());
+  function weekKeys(){const t=new Date();t.setHours(12,0,0,0);const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));return [...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return dk(d);});}
+  const wkKey=gid=>'sb-tg-wk:'+gid;
+  function wkGet(gid){try{return JSON.parse(localStorage.getItem(wkKey(gid))||'{}')||{};}catch(e){return {};}}
+  function wkPut(gid,o){try{const keep=new Set(weekKeys());Object.keys(o).forEach(k=>{if(!keep.has(k))delete o[k];});localStorage.setItem(wkKey(gid),JSON.stringify(o));}catch(e){}}
+  function ensureWeek(gid){if(!gid||WKP[gid])return;const today=dayKey(),have=wkGet(gid),need=weekKeys().filter(k=>k<today&&!Array.isArray(have[k]));if(!need.length)return;
+    WKP[gid]=Promise.all(need.map(k=>fs().collection('groups/'+gid+'/days/'+k+'/cuts').get().then(qs=>{const u=[];qs.forEach(d=>u.push(d.id));return [k,u];}).catch(()=>null)))
+      .then(rs=>{const o=wkGet(gid);let got=false;rs.forEach(r=>{if(r){o[r[0]]=r[1];got=true;}});if(got)wkPut(gid,o);if(got&&cur===gid&&isOpen()&&view==='main')draw();})
+      .finally(()=>{setTimeout(()=>{delete WKP[gid];},60000);});}
+  function weekDots(gid,u){const o=G[gid],today=dayKey(),have=wkGet(gid);let n=0;
+    const ds=weekKeys().map(k=>{const on=k===today?!!(o&&o.cuts&&o.cuts[u]):(Array.isArray(have[k])&&have[k].includes(u));if(on)n++;return '<i class="'+(on?'on':'')+(k===today?' td':'')+'"></i>';}).join('');
+    return '<span class="tg-wk" aria-label="이번 주 '+n+'일 인증"><span class="dots" aria-hidden="true">'+ds+'</span><span class="n" aria-hidden="true">'+n+'/7</span></span>';}
   function vMain(){const o=G[cur];if(!o||!o.g)return '<div class="tg-sub">함께 읽기</div><p class="tg-p">모임을 불러오는 중…</p>';
     const g=o.g,isHost=g.host===me(),cap=Math.max(2,Math.min(6,+g.cap||4)),mem=g.members.slice(0,cap);
     const ordered=[me(),...mem.filter(u=>u!==me())];
@@ -4114,9 +4152,9 @@ const TG=(()=>{
       h+='</div>';}
     const left=ordered.slice(0,cap).filter(u=>u&&!o.cuts[u]).map(u=>u===me()?'나':nameOf(cur,u)+'님');
     h+='</div><p class="tg-note">'+(g.members.length<2?'친구를 초대해서 '+CUTW[cap]+'을 함께 채워 보세요':left.length?esc(left.join(', '))+'만 채우면 오늘의 '+CUTW[cap]+' 완성':'오늘의 '+CUTW[cap]+' 완성!')+'</p></section>';
-    h+='<section class="tg-sec"><h2>독서 현황</h2>'+ordered.filter(Boolean).map(u=>{const p=o.people[u]||{name:'모임원'},st=clean(p.status,20),thisM=p.ym===ymNow();
+    ensureWeek(cur);h+='<section class="tg-sec"><h2>독서 현황</h2>'+ordered.filter(Boolean).map(u=>{const p=o.people[u]||{name:'모임원'},st=clean(p.status,20),thisM=p.ym===ymNow();
       return '<button type="button" class="tg-row" data-a="visit" data-v="'+esc(u)+'" aria-label="'+esc((u===me()?'내':(p.name||'모임원')+'의'))+' 우주로 놀러 가기">'+avatar(p,34)+'<span style="flex:1;min-width:0"><span class="l1"><b style="flex:none">'+esc(p.name||'모임원')+(g.host===u?'<span class="tg-host" aria-label="방장">★</span>':'')+'</b><span class="bar" aria-hidden="true"></span><span class="ell">'+(p.reading?esc(p.reading)+' <span style="font-size:12px;color:var(--muted)">(읽는 중)</span>':'<span style="color:var(--muted)">읽는 중인 책 없음</span>')+'</span></span>'+
-        '<span class="l2"><span class="ell" style="color:'+(st?'var(--ink)':'#6E7891')+'">'+esc(st||(u===me()?'상태 메시지를 남겨 보세요':'상태 메시지 없음'))+'</span><span class="bar" aria-hidden="true"></span><span style="flex:none">이번 달 '+(thisM?(+p.done||0):0)+'권 완독</span></span></span>'+SV(I_NEXT,20,' style="color:var(--muted);flex:none"')+'</button>';}).join('')+'</section>';
+        '<span class="l2"><span class="ell" style="color:'+(st?'var(--ink)':'#6E7891')+'">'+esc(st||(u===me()?'상태 메시지를 남겨 보세요':'상태 메시지 없음'))+'</span><span class="bar" aria-hidden="true"></span><span style="flex:none">이번 달 '+(thisM?(+p.done||0):0)+'권 완독</span></span></span>'+weekDots(cur,u)+SV(I_NEXT,20,' style="color:var(--muted);flex:none"')+'</button>';}).join('')+'</section>';
     return h;}
 
   function vCreate(){return back(ME.list.length?'main':'empty')+'<h1 style="font-size:24px;margin-top:6px">새 모임 만들기</h1><p class="tg-p">만든 사람이 방장이 되고,<br>초대 코드는 방장에게만 보여요.</p>'+
@@ -4208,13 +4246,13 @@ const TG=(()=>{
   function visit(u){const p=G[cur]&&G[cur].people[u];const own=u===me();const sp=own?snapshot():(p&&p.sp);if(!sp){toast('아직 우주 정보가 없어요.');return;}
     const now=Date.now();const fS=normalize({planets:(sp.pl||[]).map(x=>({id:String(x.id),name:clean(x.name,20),color:/^#[0-9A-Fa-f]{6}$/.test(x.color)?x.color:'#8FB3F0'})),
       books:(sp.bk||[]).map(b=>({id:'f'+String(b.id).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40),title:clean(b.title,60),planet:String(b.planet||''),kws:Array.isArray(b.kws)?b.kws.map(w=>clean(w,20)).filter(Boolean):[],rel:Array.isArray(b.rel)?b.rel.filter(r=>r&&r.a&&r.b).map(r=>({a:clean(r.a,20),b:clean(r.b,20),w:+r.w||1})):[],n:0,at:now,created:now})),
-      ux:{name:own?who():clean(p.name,12)||'모임원',theme:S.ux.theme,onboarded:true}});
-    if(!FRIEND){FRIEND={S,name:fS.ux.name};}S=fS;sync();clearPos();stopListen();go('space');}
-  function exitFriend(){if(!FRIEND)return;S=FRIEND.S;FRIEND=null;sync();clearPos();const ib=$('insBtn'),sb=$('stars2Btn');if(ib)ib.hidden=false;if(sb)sb.hidden=false;
+      ux:{name:own?who():clean(p.name,12)||'모임원',theme:(typeof sp.th==='string'&&THEMES[sp.th]&&!THEMES[sp.th].hidden)?sp.th:'calm',onboarded:true}});
+    if(!FRIEND){FRIEND={S,name:fS.ux.name};}S=fS;sync();clearPos();stopListen();try{resetPan3D();}catch(e){}go('space');try{reskinSpace();}catch(e){}}
+  function exitFriend(){if(!FRIEND)return;S=FRIEND.S;FRIEND=null;sync();clearPos();try{resetPan3D();reskinSpace();}catch(e){}const ib=$('insBtn'),sb=$('stars2Btn');if(ib)ib.hidden=false;if(sb)sb.hidden=false;
     const hb=document.querySelector('#space [data-home]');if(hb&&hb.dataset.lbl){hb.lastChild.textContent=hb.dataset.lbl;}if(SAVE_LATER){SAVE_LATER=false;save();}}
   function friendUi(){if(!FRIEND)return;const ib=$('insBtn'),sb=$('stars2Btn');if(ib)ib.hidden=true;if(sb)sb.hidden=true;
     const hb=document.querySelector('#space [data-home]');if(hb){if(!hb.dataset.lbl)hb.dataset.lbl=hb.lastChild.textContent;hb.lastChild.textContent='함께 읽기';}
-    $('hint').textContent='끌어서 돌리고, 두 손가락이나 + − 버튼으로 확대해 보세요';
+    $('hint').textContent='끌어서 돌리고, 두 손가락으로 확대하거나 함께 끌어 옮겨 보세요';
     const em=$('emptySky');if(em)em.innerHTML='<p class="serif" style="font-size:19px">아직 우주가 비어 있어요</p><p class="muted small">책을 읽고 기록하면<br>이곳에 행성이 생겨요.</p>';}
   document.addEventListener('click',e=>{if(!FRIEND)return;const hb=e.target.closest&&e.target.closest('#space [data-home]');if(!hb)return;e.preventDefault();e.stopPropagation();exitFriend();go('together',null,true);},true);
 
